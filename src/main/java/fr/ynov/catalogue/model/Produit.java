@@ -1,110 +1,119 @@
 package fr.ynov.catalogue.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
+@Table(name = "produit", indexes = @Index(name = "idx_produit_categorie", columnList = "categorie"))
 public class Produit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String nomProduit;
-    private String reference;
-    private double prix_unitaire;
-    private double prixAchat;
-    private int stock;
-    private String categorie;
-    private String dateCreation;
-    private int statutCode; // 1 = en vente, 2 = epuise, 3 = retire du catalogue
+    @Column(nullable = false, length = 100)
+    private String nom;
 
-    public Produit() {
+    @Column(nullable = false, unique = true, length = 50)
+    private String reference;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal prixUnitaire;
+
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal prixAchat;
+
+    @Column(nullable = false)
+    private int stock;
+
+    @Column(nullable = false, length = 50)
+    private String categorie;
+
+    @Column(nullable = false)
+    private boolean retire;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant dateCreation;
+
+    /** Verrouillage optimiste : empeche deux modifications concurrentes de s'ecraser. */
+    @Version
+    private long version;
+
+    protected Produit() {
+        // requis par JPA
     }
 
-    public Produit(String nomProduit, String reference, double prix_unitaire, double prixAchat, int stock,
-                   String categorie, String dateCreation, int statutCode) {
-        this.nomProduit = nomProduit;
+    public Produit(String nom, String reference, BigDecimal prixUnitaire, BigDecimal prixAchat,
+                   int stock, String categorie, boolean retire) {
+        modifier(nom, reference, prixUnitaire, prixAchat, stock, categorie, retire);
+    }
+
+    public final void modifier(String nom, String reference, BigDecimal prixUnitaire, BigDecimal prixAchat,
+                               int stock, String categorie, boolean retire) {
+        this.nom = nom;
         this.reference = reference;
-        this.prix_unitaire = prix_unitaire;
+        this.prixUnitaire = prixUnitaire;
         this.prixAchat = prixAchat;
         this.stock = stock;
         this.categorie = categorie;
-        this.dateCreation = dateCreation;
-        this.statutCode = statutCode;
+        this.retire = retire;
+    }
+
+    public StatutProduit getStatut() {
+        if (retire) {
+            return StatutProduit.RETIRE;
+        }
+        return stock > 0 ? StatutProduit.EN_VENTE : StatutProduit.EPUISE;
     }
 
     public Long getId() {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getNomProduit() {
-        return nomProduit;
-    }
-
-    public void setNomProduit(String nomProduit) {
-        this.nomProduit = nomProduit;
+    public String getNom() {
+        return nom;
     }
 
     public String getReference() {
         return reference;
     }
 
-    public void setReference(String reference) {
-        this.reference = reference;
+    public BigDecimal getPrixUnitaire() {
+        return prixUnitaire;
     }
 
-    public double getPrix_unitaire() {
-        return prix_unitaire;
-    }
-
-    public void setPrix_unitaire(double prix_unitaire) {
-        this.prix_unitaire = prix_unitaire;
-    }
-
-    public double getPrixAchat() {
+    public BigDecimal getPrixAchat() {
         return prixAchat;
-    }
-
-    public void setPrixAchat(double prixAchat) {
-        this.prixAchat = prixAchat;
     }
 
     public int getStock() {
         return stock;
     }
 
-    public void setStock(int stock) {
-        this.stock = stock;
-    }
-
     public String getCategorie() {
         return categorie;
     }
 
-    public void setCategorie(String categorie) {
-        this.categorie = categorie;
+    public boolean isRetire() {
+        return retire;
     }
 
-    public String getDateCreation() {
+    public Instant getDateCreation() {
         return dateCreation;
     }
 
-    public void setDateCreation(String dateCreation) {
-        this.dateCreation = dateCreation;
-    }
-
-    public int getStatutCode() {
-        return statutCode;
-    }
-
-    public void setStatutCode(int statutCode) {
-        this.statutCode = statutCode;
+    public long getVersion() {
+        return version;
     }
 }
